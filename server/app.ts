@@ -35,6 +35,7 @@ async function authFor(origin: string): Promise<Auth> {
   if (!auth) {
     if (auths.size > 20) auths.clear()
     auths.set(origin, (auth = makeAuth(origin, secret)))
+    console.log(`Kitted answers at ${origin}`) // must be the address in the browser, or every change is refused
   }
   return auth
 }
