@@ -8,8 +8,7 @@ const path = require('node:path');
 
 const SITE = 'https://kitted-xi.vercel.app/';
 const ORIGIN = new URL(SITE).origin;
-// Stays in the window if sign-in ever redirects through Supabase.
-const IN_APP_ORIGINS = new Set([ORIGIN, 'https://sruhcwplmimzmfzmtbvw.supabase.co']);
+const IN_APP_ORIGINS = new Set([ORIGIN]);
 const OPEN_OUTSIDE = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 
 const OFFLINE_FILE = path.join(__dirname, 'offline.html');

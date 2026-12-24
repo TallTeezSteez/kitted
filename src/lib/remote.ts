@@ -2,7 +2,7 @@
 // server-side AI/search estimate endpoint (/api/estimate) used as a fallback.
 // Location always comes from the caller (the user's saved zip or what they typed) — never a default.
 
-import { supabase } from './supabase'
+import { api } from './cloud'
 
 export interface DayForecast {
   date: string
@@ -22,15 +22,7 @@ export interface Forecast {
 }
 
 export async function estimate<T>(kind: 'fuel' | 'weather' | 'grocery', payload: Record<string, unknown>): Promise<T> {
-  const token = (await supabase?.auth.getSession())?.data.session?.access_token
-  const res = await fetch('/api/estimate', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify({ kind, ...payload }),
-  })
-  const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(body.error ?? `Estimate unavailable (${res.status})`)
-  return body as T
+  return api<T>('POST', '/api/estimate', { kind, ...payload })
 }
 
 async function owm(zip: string, key: string): Promise<Forecast> {

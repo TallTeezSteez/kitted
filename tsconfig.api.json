@@ -3,5 +3,5 @@
     "target": "es2023", "lib": ["ES2023", "DOM"], "module": "esnext", "moduleResolution": "bundler",
     "types": ["node"], "strict": true, "skipLibCheck": true, "noEmit": true, "verbatimModuleSyntax": true
   },
-  "include": ["api"]
+  "include": ["api", "server"]
 }
