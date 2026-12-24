@@ -2,7 +2,7 @@
 //   { kind: 'fuel', fuel: 'diesel' | 'gas', zip: string | null }   → { price, location, source }
 //   { kind: 'weather', zip: string, days: number }                  → { place, days: DayForecast[], note }
 //   { kind: 'grocery', zip: string | null, items: string[] }         → { prices: { name, price }[] }
-// Requires a signed-in Supabase user (bearer token) and ANTHROPIC_API_KEY on the server.
+// Requires a signed-in Supabase user (bearer token) who is in app_owners, and ANTHROPIC_API_KEY on the server.
 // Location comes only from the request (the user's saved zip) — there is no default.
 
 import Anthropic from '@anthropic-ai/sdk'
@@ -66,9 +66,16 @@ export async function POST(request: Request): Promise<Response> {
 
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
   if (!token) return json({ error: 'Sign in to use estimates' }, 401)
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } })
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false },
+    global: { headers: { authorization: `Bearer ${token}` } },
+  })
   const { data: user, error: authErr } = await supabase.auth.getUser(token)
   if (authErr || !user.user) return json({ error: 'Sign in to use estimates' }, 401)
+
+  // These lookups spend the owner's own API credit, so only accounts in app_owners may use them (RLS shows a person only their own row).
+  const { data: owner } = await supabase.from('app_owners').select('user_id').eq('user_id', user.user.id).maybeSingle()
+  if (!owner) return json({ error: 'Automatic lookups aren’t turned on for this account. Enter the value by hand.' }, 403)
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
   const built = buildPrompt(body)
