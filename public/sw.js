@@ -1,5 +1,5 @@
 // Kitted service worker: app shell works offline. Data is cached by the app itself (IndexedDB)
-// and synced to Supabase, so API/Supabase requests are never cached here.
+// and synced to the server, so /api/ requests are never cached here.
 const VERSION = 'kitted-v1'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']
 

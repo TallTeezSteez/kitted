@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { AuthScreen, NewPassword } from './features/auth/AuthScreen'
+import { AuthScreen } from './features/auth/AuthScreen'
 import { GasCalc } from './features/calc/GasCalc'
 import { TripCalc } from './features/calc/TripCalc'
 import { GearScreen, TOOLS } from './features/gear/GearScreen'
@@ -9,7 +9,7 @@ import { SettingsScreen } from './features/settings/SettingsScreen'
 import { openWelcome } from './features/settings/Welcome'
 import type { Category, List } from './domain/types'
 import { desktop, initTransparency, setGlassTheme } from './lib/desktop'
-import { supabase } from './lib/supabase'
+import { isLocalMode } from './lib/cloud'
 import { go, usePrefs, useRoute, type Route } from './state/prefs'
 import { useRegistry } from './state/registry'
 import { useStore } from './state/store'
@@ -17,7 +17,7 @@ import { syncNow } from './state/sync'
 import { Icon } from './ui/Icon'
 import { Logo } from './ui/Logo'
 import { UpdateNote } from './ui/UpdateNote'
-import { openSheet, OverlayHost, useContextMenu } from './ui/overlay'
+import { OverlayHost, useContextMenu } from './ui/overlay'
 
 // Kitted's saved theme names map onto the shared theme's looks: light is Latte. System follows the device.
 const LOOK: Record<string, string> = { mocha: 'mocha', light: 'latte', dark: 'dark' }
@@ -53,14 +53,6 @@ export default function App() {
   useTheme()
 
   useEffect(() => {
-    if (!supabase) return
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') setTimeout(() => openSheet((close) => <NewPassword close={close} />), 0)
-    })
-    return () => data.subscription.unsubscribe()
-  }, [])
-
-  useEffect(() => {
     if (status === 'ready' && !onboarded) openWelcome()
   }, [status, onboarded])
 
@@ -79,11 +71,12 @@ export default function App() {
 }
 
 function Splash() {
+  const problem = useStore((s) => s.sync.error)
   return (
     <div className="splash">
       <Logo size={64} />
       <div className="wordmark">KITTED</div>
-      <div className="muted small">Loading your gear…</div>
+      <div className="muted small" role="status">{problem ? `${problem} Trying again…` : 'Loading your gear…'}</div>
     </div>
   )
 }
@@ -124,7 +117,7 @@ function TopBar() {
         </span>
       </button>
       <div className="row gap-s">
-        {supabase && (
+        {!isLocalMode && (
           <button className={`iconbtn sync-btn ${sync.state}`} onClick={() => void syncNow()} aria-label={syncLabel} title={syncLabel}>
             <Icon name="sync" size={18} />
             {(pending > 0 || sync.state === 'error' || sync.state === 'offline') && <i className="dot" />}

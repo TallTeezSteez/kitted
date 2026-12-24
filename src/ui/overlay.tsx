@@ -65,7 +65,7 @@ export function toast(msg: string, action?: ToastState['action']) {
   toastTimer = window.setTimeout(() => useOverlay.setState({ toast: null }), action ? 5000 : 2600)
 }
 
-export function confirmDialog(o: { title: string; body?: ReactNode; confirm?: string; danger?: boolean; typeToConfirm?: string }): Promise<boolean> {
+export function confirmDialog(o: { title: string; body?: ReactNode; confirm?: string; danger?: boolean; typeToConfirm?: string; notice?: boolean }): Promise<boolean> {
   return new Promise((resolve) => {
     let done = false
     const finish = (v: boolean, close: () => void) => {
@@ -103,7 +103,7 @@ function ConfirmBody({ o, onYes, onNo }: { o: Parameters<typeof confirmDialog>[0
       )}
       <footer>
         <span className="grow" />
-        <button className="btn" onClick={onNo}>Cancel</button>
+        {!o.notice && <button className="btn" onClick={onNo}>Cancel</button>}
         <button className={`btn ${o.danger ? 'danger' : 'primary'}`} disabled={!ok} onClick={onYes} autoFocus={!o.typeToConfirm}>
           {o.confirm ?? 'OK'}
         </button>
