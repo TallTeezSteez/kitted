@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en" data-theme="mocha" data-glass="off">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Theme preview</title>
+<link rel="stylesheet" href="./fonts.css" />
+<link rel="stylesheet" href="./theme.css" />
+<style>
+  /* Page layout only. Nothing here is part of the theme. */
+  body { min-height: 100vh; }
+  .wall { position: fixed; inset: 0; z-index: -1; background: radial-gradient(ellipse at 20% 10%, #74C7EC55, transparent 50%), radial-gradient(ellipse at 85% 80%, #F5C2E755, transparent 50%), radial-gradient(ellipse at 60% 30%, #A6E3A155, transparent 45%), #11111B; display: none; }
+  :root[data-glass='on'] .wall { display: block; }
+  .app { min-height: 100vh; height: auto; display: flex; flex-direction: column; }
+  .page { display: grid; grid-template-columns: 220px 1fr; gap: 8px; padding: 0 8px 8px; flex: 1; }
+  .sidecol { padding: 4px 4px 0 6px; display: flex; flex-direction: column; gap: 2px; }
+  .content { border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--panel); overflow: hidden; }
+  .inner { padding: 22px 26px 60px; display: grid; gap: 30px; }
+  h2 { margin: 0 0 12px; font-size: var(--fs-lg); }
+  h2 small { margin-left: 8px; color: var(--overlay); font-size: var(--fs-xs); font-weight: 400; }
+  .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .sw div { height: 62px; padding: 8px 9px; border: 1px solid var(--line-soft); border-radius: var(--r-md); font-size: var(--fs-2xs); display: flex; flex-direction: column; justify-content: flex-end; }
+  .sw.fg div { color: var(--crust); font-weight: 600; }
+  .demo { position: relative; }
+  .demo .scrim { position: relative; inset: auto; padding: 26px; border-radius: var(--r-lg); z-index: 0; animation: none; }
+  .demo .menu, .demo .toast { position: relative; left: auto; bottom: auto; transform: none; animation: none; z-index: 0; }
+  .rad { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .rad div { width: 76px; height: 56px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); font-size: var(--fs-2xs); color: var(--muted); }
+  .phone { position: relative; width: 300px; height: 420px; overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: var(--ground); }
+  .phone .scrim { position: absolute; inset: 0; padding: 0; border-radius: 0; align-items: flex-end; animation: none; }
+  .phone .scrim > .dialog { width: 100%; border-width: 1px 0 0; border-radius: var(--r-xl) var(--r-xl) 0 0; animation: none; }
+  .phone .scrim > .dialog::before { content: ''; flex: none; width: 36px; height: 4px; margin: 8px auto 0; border-radius: var(--r-pill); background: var(--line); }
+  .phone .fab { position: absolute; right: 16px; bottom: 84px; }
+  .phone .bottomnav { position: absolute; left: 12px; right: 12px; bottom: 12px; width: auto; margin: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+  @media (max-width: 900px) { .page, .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wall"></div>
+<div class="app">
+  <div class="titlebar">
+    <span class="brand">Theme</span>
+    <button class="menubtn">File</button><button class="menubtn">Edit</button><button class="menubtn">View</button>
+    <span class="drag"></span>
+    <div class="segmented pill" id="themes">
+      <button class="on" data-t="mocha">Mocha</button><button data-t="latte">Latte</button><button data-t="dark">Dark</button><button data-t="black">Black</button>
+    </div>
+    <span style="width:12px"></span>
+    <span class="muted">Glass</span>
+    <input type="range" id="glass" min="0" max="80" step="5" value="0" style="width:120px" />
+    <span style="width:12px"></span>
+    <div class="segmented pill" id="sizes" title="Touch = data-size=&quot;touch&quot; on html (bigger controls for phones)">
+      <button class="on" data-s="">Desktop</button><button data-s="touch">Touch</button>
+    </div>
+  </div>
+  <div class="page">
+    <div class="sidecol">
+      <div class="searchbox"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input placeholder="Search" /></div>
+      <div class="section">Side menu</div>
+      <button class="navbtn on">Picked row <span class="count">4</span></button>
+      <button class="navbtn">Another row <span class="count">12</span></button>
+      <button class="navbtn">Third row</button>
+    </div>
+    <div class="content">
+      <div class="tabbar"><div class="tabs"><div class="tab on">Picked tab</div><div class="tab">Other tab</div><div class="tab">Third tab</div></div></div>
+      <div class="toolbar">
+        <button class="tb">B</button><button class="tb on"><i>I</i></button><button class="tb"><u>U</u></button><span class="sep"></span>
+        <select><option>Normal text</option><option>Heading 1</option></select><span class="grow"></span><button class="tb primary">Share</button>
+      </div>
+      <div class="inner">
+        <section><h2>Colors <small>use the role name, never the hex</small></h2>
+          <div class="sw">
+            <div style="background:var(--crust)">crust</div><div style="background:var(--ground)">ground</div><div style="background:var(--panel)">panel</div>
+            <div style="background:var(--surface)">surface</div><div style="background:var(--surface-2)">surface-2</div><div style="background:var(--line)">line</div>
+            <div style="background:var(--well)">well</div><div style="background:var(--field)">field</div><div style="background:var(--accent-soft);color:var(--accent)">accent-soft</div>
+          </div>
+          <div class="sw fg" style="margin-top:8px">
+            <div style="background:var(--accent)">accent</div><div style="background:var(--ink)">ink</div><div style="background:var(--muted)">muted</div><div style="background:var(--subtle)">subtle</div><div style="background:var(--overlay)">overlay</div>
+            <div style="background:var(--ok)">ok</div><div style="background:var(--warn)">warn</div><div style="background:var(--err)">err</div><div style="background:var(--info)">info</div>
+          </div>
+          <div class="sw fg" style="margin-top:8px">
+            <div style="background:var(--rosewater)">rosewater</div><div style="background:var(--flamingo)">flamingo</div><div style="background:var(--pink)">pink</div><div style="background:var(--mauve)">mauve</div>
+            <div style="background:var(--red)">red</div><div style="background:var(--maroon)">maroon</div><div style="background:var(--peach)">peach</div><div style="background:var(--yellow)">yellow</div>
+            <div style="background:var(--green)">green</div><div style="background:var(--teal)">teal</div><div style="background:var(--sky)">sky</div><div style="background:var(--sapphire)">sapphire</div>
+            <div style="background:var(--blue)">blue</div><div style="background:var(--lavender)">lavender</div>
+          </div>
+        </section>
+
+        <section><h2>Fixed colors <small>never follow the look: QR codes, print, things on top of a video</small></h2>
+          <div class="cluster">
+            <div style="width:104px;height:62px;padding:8px 9px;display:flex;align-items:flex-end;border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--paper);color:var(--shade);font-size:var(--fs-2xs);font-weight:600">paper</div>
+            <div style="width:104px;height:62px;padding:8px 9px;display:flex;align-items:flex-end;border:1px solid var(--line-soft);border-radius:var(--r-md);background:var(--shade);color:var(--paper);font-size:var(--fs-2xs);font-weight:600">shade</div>
+          </div>
+        </section>
+
+        <section><h2>Buttons</h2>
+          <div class="cluster">
+            <button class="btn primary">Primary</button><button class="btn">Normal</button><button class="btn soft">Soft</button><button class="btn ghost">Ghost</button><button class="btn link">Link</button><button class="btn danger">Delete</button><button class="btn" disabled>Off</button>
+          </div>
+          <div class="cluster" style="margin-top:10px">
+            <button class="btn small primary">Small</button><button class="btn small">Small</button><button class="btn large primary pill glow">Large pill, the one big action</button>
+            <button class="iconbtn" data-tip="Icon button">＋</button><button class="iconbtn on">★</button><button class="iconbtn danger">✕</button>
+          </div>
+        </section>
+
+        <section class="two">
+          <div><h2>Form controls</h2>
+            <div class="stack">
+              <input type="text" placeholder="Text box" />
+              <select><option>Dropdown</option><option>Second choice</option></select>
+              <textarea placeholder="Text area"></textarea>
+              <div class="cluster">
+                <label class="toggle"><input type="checkbox" checked /><span></span></label><label class="toggle"><input type="checkbox" /><span></span></label>
+                <label><input type="checkbox" checked /> Tick box</label><label><input type="radio" name="r" checked /> One</label><label><input type="radio" name="r" /> Two</label>
+              </div>
+              <div class="cluster"><input type="range" /><div class="segmented"><button class="on">List</button><button>Grid</button><button>Board</button></div></div>
+            </div>
+          </div>
+          <div><h2>Labels and notes</h2>
+            <div class="cluster"><span class="pill">Draft</span><span class="pill ok">Done</span><span class="pill warn">Waiting</span><span class="pill err">Late</span><span class="pill info">Info</span><span class="pill accent">New</span><span class="badge">3</span><kbd>Ctrl</kbd><kbd>K</kbd></div>
+            <div class="cluster" style="margin-top:10px"><span class="chip" style="color:var(--blue)">work <button>✕</button></span><span class="chip" style="color:var(--green)">home <button>✕</button></span><span class="chip small" style="color:var(--peach)">small</span></div>
+            <div class="stack" style="margin-top:12px">
+              <div class="notice">A plain note.</div><div class="notice ok">It worked.</div><div class="notice warn">Check this first.</div><div class="notice err">That didn't work.</div>
+              <div class="progress"><i style="width:62%"></i></div>
+              <progress value="38" max="100" title="The built-in progress bar"></progress>
+              <div class="cluster"><span class="spinner"></span><span class="muted">Helper text looks like this.</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section><h2>Settings window <small>every app's settings look like this</small></h2>
+          <div class="demo"><div class="scrim">
+            <div class="dialog settings" style="animation:none">
+              <header>Settings<span class="grow"></span><button class="iconbtn">✕</button></header>
+              <div class="cols">
+                <nav><button class="navbtn on">Look</button><button class="navbtn">Editor</button><button class="navbtn">Plugins</button><button class="navbtn">About</button></nav>
+                <div class="setpane">
+                  <h3>Look</h3>
+                  <div class="field"><label>Theme</label><select><option>Catppuccin Mocha</option></select></div>
+                  <div class="field"><label>Autosave<div class="hint">A hint sits under the name, in the quiet color.</div></label><label class="toggle"><input type="checkbox" checked /><span></span></label></div>
+                  <div class="field"><label>Transparency</label><input type="range" /></div>
+                  <h4>Plugins</h4>
+                  <div class="plugin"><div class="grow"><div class="ptitle">A plugin <span class="pill on">On</span></div><div class="muted">What it does, in one line.</div></div><button class="btn small">Set up</button></div>
+                </div>
+              </div>
+              <footer>Version 1.0<span class="grow"></span><button class="btn">Cancel</button><button class="btn primary">Save</button></footer>
+            </div>
+          </div></div>
+        </section>
+
+        <section><h2>Bottom sheet <small>.scrim.sheet: slides up from the bottom on a phone (under 640 px wide), a centered dialog on a wide window</small></h2>
+          <button class="btn" id="opensheet">Open a sheet</button>
+        </section>
+        <section><h2>Phone parts <small>.fab, .bottomnav, and a .menu inside a .scrim.sheet (an action sheet), shown in a phone frame</small></h2>
+          <div class="cluster" style="align-items:flex-start;gap:20px">
+            <div class="phone"><div class="scrim sheet"><div class="dialog">
+              <div class="menu"><div class="label">First-aid kit</div><button>Edit details</button><button>Duplicate</button><button>Move item</button><hr /><button class="danger">Delete</button></div>
+            </div></div></div>
+            <div class="phone">
+              <div style="padding:16px" class="stack"><div class="card">A list row</div><div class="card">Another row</div><div class="card">Third row</div></div>
+              <button class="fab" aria-label="Add"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <nav class="bottomnav"><button class="on"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span>Gear</span></button><button><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span>Calc</span></button><button><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span>Plan</span></button><button><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span>Settings</span></button></nav>
+            </div>
+          </div>
+        </section>
+
+        <section class="two">
+          <div><h2>Menu</h2><div class="demo">
+            <div class="menu" style="width:240px"><div class="label">Page</div><button>Open<span class="hint">Enter</span></button><button class="on">Rename<span class="hint">F2</span></button><button>Duplicate</button><hr /><button class="danger">Delete</button></div>
+          </div></div>
+          <div><h2>Cards, toast, corners</h2>
+            <div class="stack">
+              <div class="card">A card. <span class="muted">Quiet fill, thin line.</span></div>
+              <div class="card raised">A raised card.</div>
+              <div class="demo"><div class="toast" style="display:inline-block">Saved to Inbox</div></div>
+              <div class="rad"><div style="border-radius:var(--r-xs)">xs 4</div><div style="border-radius:var(--r-sm)">sm 8</div><div style="border-radius:var(--r-md)">md 10</div><div style="border-radius:var(--r-lg)">lg 14</div><div style="border-radius:var(--r-xl)">xl 18</div><div style="border-radius:var(--r-2xl)">2xl 24</div><div style="border-radius:var(--r-pill)">pill</div></div>
+            </div>
+          </div>
+        </section>
+        <section><h2>Code <small>pre.code with a language label; colors are --syn-*</small></h2>
+          <pre class="code" data-lang="python"><code><span class="syn-comment"># Tons from a model number</span>
+<span class="syn-keyword">def</span> <span class="syn-function">tons</span><span class="syn-punct">(</span>model<span class="syn-punct">:</span> <span class="syn-type">str</span><span class="syn-punct">)</span> <span class="syn-operator">-&gt;</span> <span class="syn-type">float</span><span class="syn-punct">:</span>
+    btu <span class="syn-operator">=</span> <span class="syn-builtin">int</span><span class="syn-punct">(</span>model<span class="syn-punct">[</span><span class="syn-number">4</span><span class="syn-punct">:</span><span class="syn-number">6</span><span class="syn-punct">])</span>
+    <span class="syn-keyword">return</span> btu <span class="syn-operator">/</span> <span class="syn-number">12</span>  <span class="syn-comment"># "36" means 3 ton</span>
+<span class="syn-function">print</span><span class="syn-punct">(</span><span class="syn-string">"Ready\n"</span><span class="syn-punct">)</span></code></pre>
+        </section>
+      </div>
+      <div class="statusbar"><span>Status bar</span><span class="grow"></span><span class="saved">Saved</span></div>
+    </div>
+  </div>
+</div>
+<template id="sheettpl">
+  <div class="scrim sheet"><div class="dialog narrow">
+    <header>When?<span class="grow"></span><button class="iconbtn" data-close>x</button></header>
+    <div class="bodypad"><div class="stack"><button class="btn">Today</button><button class="btn">This evening</button><button class="btn">Someday</button></div></div>
+    <footer><span class="grow"></span><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Save</button></footer>
+  </div></div>
+</template>
+<script>
+  const root = document.documentElement;
+  document.getElementById('opensheet').addEventListener('click', () => {
+    const scrim = document.getElementById('sheettpl').content.firstElementChild.cloneNode(true);
+    scrim.addEventListener('mousedown', (e) => { if (e.target === scrim || e.target.closest('[data-close]')) scrim.remove(); });
+    document.body.appendChild(scrim);
+  });
+  document.getElementById('themes').addEventListener('click', (e) => {
+    const t = e.target.dataset.t; if (!t) return;
+    root.dataset.theme = t;
+    for (const b of e.currentTarget.children) b.classList.toggle('on', b === e.target);
+  });
+  document.getElementById('sizes').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.s) root.dataset.size = b.dataset.s; else delete root.dataset.size;
+    for (const x of e.currentTarget.children) x.classList.toggle('on', x === b);
+  });
+  document.getElementById('glass').addEventListener('input', (e) => {
+    root.style.setProperty('--t', e.target.value + '%');
+    root.dataset.glass = +e.target.value > 0 ? 'on' : 'off';
+  });
+</script>
+</body>
+</html>

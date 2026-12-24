@@ -1,0 +1,203 @@
+/* ==========================================================================================================
+   The shared app theme: TOKENS (colors, corners, spacing, type, shadows, motion).
+   Catppuccin Mocha is the home look. Every app loads this file first and only ever uses these variables.
+   Rule: never write a color, corner size or shadow by hand in an app. If one is missing, add it here.
+   Switch the look with <html data-theme="mocha | latte | dark | black">.
+   ========================================================================================================== */
+
+:root, :root[data-theme='mocha'] {
+  color-scheme: dark;
+
+  /* ---- Catppuccin Mocha, the full palette (MIT). Use the role names below in app code, not these. ---- */
+  --ctp-rosewater: #F5E0DC; --ctp-flamingo: #F2CDCD; --ctp-pink: #F5C2E7; --ctp-mauve: #CBA6F7;
+  --ctp-red: #F38BA8; --ctp-maroon: #EBA0AC; --ctp-peach: #FAB387; --ctp-yellow: #F9E2AF;
+  --ctp-green: #A6E3A1; --ctp-teal: #94E2D5; --ctp-sky: #89DCEB; --ctp-sapphire: #74C7EC;
+  --ctp-blue: #89B4FA; --ctp-lavender: #B4BEFE;
+  --ctp-text: #CDD6F4; --ctp-subtext1: #BAC2DE; --ctp-subtext0: #A6ADC8;
+  --ctp-overlay2: #9399B2; --ctp-overlay1: #7F849C; --ctp-overlay0: #6C7086;
+  --ctp-surface2: #585B70; --ctp-surface1: #45475A; --ctp-surface0: #313244;
+  --ctp-base: #1E1E2E; --ctp-mantle: #181825; --ctp-crust: #11111B;
+
+  /* ---- Roles: what a color is FOR. These are the names apps use. ---- */
+  --ground: var(--ctp-mantle);      /* the window itself, behind everything */
+  --panel: var(--ctp-base);         /* the main working area, dialogs, menus */
+  --surface: var(--ctp-surface0);   /* raised things: hover, picked tab, cards on a panel */
+  --surface-2: var(--ctp-surface2); /* one step brighter: pressed, scrollbar thumb */
+  --crust: var(--ctp-crust);        /* the darkest: wells, code blocks, behind glass */
+  --line: var(--ctp-surface1);      /* borders */
+  --overlay: var(--ctp-overlay0);   /* faint text: placeholders, section labels, disabled */
+  --subtle: var(--ctp-overlay1);    /* small icons, secondary marks */
+  --ink: var(--ctp-text);           /* normal text */
+  --muted: var(--ctp-subtext0);     /* helper text */
+  --accent: var(--ctp-mauve);       /* the one highlight color: primary buttons, picked things, focus */
+  --accent-ink: var(--ctp-crust);   /* text on top of the accent */
+  --accent-soft: #3A3350;           /* quiet accent fill: picked row, soft button */
+
+  /* Status */
+  --ok: var(--ctp-green); --err: var(--ctp-red); --warn: var(--ctp-peach); --info: var(--ctp-blue);
+
+  /* Named colors for tags, labels, charts */
+  --red: var(--ctp-red); --maroon: var(--ctp-maroon); --peach: var(--ctp-peach); --yellow: var(--ctp-yellow);
+  --green: var(--ctp-green); --teal: var(--ctp-teal); --sky: var(--ctp-sky); --sapphire: var(--ctp-sapphire);
+  --blue: var(--ctp-blue); --lavender: var(--ctp-lavender); --mauve: var(--ctp-mauve); --pink: var(--ctp-pink);
+  --flamingo: var(--ctp-flamingo); --rosewater: var(--ctp-rosewater);
+
+  /* Logo lines: lavender, blue, sapphire */
+  --brand-1: var(--ctp-lavender); --brand-2: var(--ctp-blue); --brand-3: var(--ctp-sapphire);
+
+  /* Shadows: 1 = resting card, 2 = raised (picked tab, floating button), 3 = popover / menu, --shadow = window */
+  --shadow-rgb: 0, 0, 0;
+  --shadow-1: 0 1px 2px rgba(var(--shadow-rgb), 0.24);
+  --shadow-2: 0 4px 14px rgba(var(--shadow-rgb), 0.28);
+  --shadow-3: 0 14px 40px rgba(var(--shadow-rgb), 0.36);
+  --shadow: 0 18px 50px rgba(var(--shadow-rgb), 0.45);
+  --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.06); /* the thin light edge on top of raised dark things */
+  --scrim: rgba(17, 17, 27, 0.5);                   /* the dim layer behind a dialog */
+}
+
+:root[data-theme='latte'] {
+  color-scheme: light;
+  --ctp-rosewater: #DC8A78; --ctp-flamingo: #DD7878; --ctp-pink: #EA76CB; --ctp-mauve: #8839EF;
+  --ctp-red: #D20F39; --ctp-maroon: #E64553; --ctp-peach: #FE640B; --ctp-yellow: #DF8E1D;
+  --ctp-green: #40A02B; --ctp-teal: #179299; --ctp-sky: #04A5E5; --ctp-sapphire: #209FB5;
+  --ctp-blue: #1E66F5; --ctp-lavender: #7287FD;
+  --ctp-text: #4C4F69; --ctp-subtext1: #5C5F77; --ctp-subtext0: #6C6F85;
+  --ctp-overlay2: #7C7F93; --ctp-overlay1: #8C8FA1; --ctp-overlay0: #9CA0B0;
+  --ctp-surface2: #ACB0BE; --ctp-surface1: #BCC0CC; --ctp-surface0: #CCD0DA;
+  --ctp-base: #EFF1F5; --ctp-mantle: #E6E9EF; --ctp-crust: #DCE0E8;
+  --surface: var(--ctp-crust); --surface-2: var(--ctp-surface1); --line: var(--ctp-surface0);
+  --accent-ink: #FFFFFF; --accent-soft: #E3D5FB;
+  --shadow-rgb: 76, 79, 105;
+  --shadow-1: 0 1px 2px rgba(var(--shadow-rgb), 0.12);
+  --shadow-2: 0 2px 10px rgba(var(--shadow-rgb), 0.16);
+  --shadow-3: 0 12px 32px rgba(var(--shadow-rgb), 0.2);
+  --shadow: 0 18px 50px rgba(var(--shadow-rgb), 0.22);
+  --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --scrim: rgba(76, 79, 105, 0.28);
+}
+
+:root[data-theme='dark'] {
+  /* Plain dark: neutral grays with a blue accent, for anyone who doesn't want Mocha. */
+  color-scheme: dark;
+  --ground: #181818; --panel: #1F1F1F; --surface: #2C2C2C; --surface-2: #4A4A4A; --crust: #121212; --line: #3A3A3A;
+  --overlay: #707070; --subtle: #858585; --ink: #E8E8E8; --muted: #A3A3A3;
+  --accent: #5B9BF8; --accent-ink: #0B0B0B; --accent-soft: #22344D;
+  --ok: #7FD18B; --err: #F07178; --warn: #F2A65A; --info: #5B9BF8;
+  --red: #F07178; --maroon: #E58C92; --peach: #F2A65A; --yellow: #E8C46B; --green: #7FD18B; --teal: #5CC8BE;
+  --sky: #6CC6E8; --sapphire: #58B0DC; --blue: #5B9BF8; --lavender: #9AA8F5; --mauve: #B592F0; --pink: #E68AC7;
+  --shadow: 0 18px 50px rgba(var(--shadow-rgb), 0.55);
+  --scrim: rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme='black'] {
+  /* True black: best on OLED screens. */
+  color-scheme: dark;
+  --ground: #000000; --panel: #0A0A0A; --surface: #1A1A1A; --surface-2: #3A3A3A; --crust: #000000; --line: #2A2A2A;
+  --overlay: #666666; --subtle: #808080; --ink: #F2F2F2; --muted: #9C9C9C;
+  --accent: #FFFFFF; --accent-ink: #000000; --accent-soft: #262626;
+  --ok: #7FD18B; --err: #FF6B6B; --warn: #F2A65A; --info: #6EA8FE;
+  --red: #FF6B6B; --maroon: #F08A8A; --peach: #F2A65A; --yellow: #F4D35E; --green: #7FD18B; --teal: #5CC8BE;
+  --sky: #6CC6E8; --sapphire: #58B0DC; --blue: #6EA8FE; --lavender: #A9B4FF; --mauve: #C4A1FF; --pink: #F28AC9;
+  --shadow: 0 18px 50px rgba(var(--shadow-rgb), 0.8);
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+
+/* ---- Everything below is the same in every look ---------------------------------------------------------- */
+:root {
+  /* Mixed colors, worked out from the roles so they follow the look */
+  --line-soft: color-mix(in srgb, var(--line) 55%, transparent);     /* hairlines inside a window: thin, not chunky */
+  --hover: color-mix(in srgb, var(--surface) 70%, transparent);      /* pointing at something */
+  --pressed: color-mix(in srgb, var(--surface-2) 45%, var(--surface)); /* holding it down */
+  --well: color-mix(in srgb, var(--ground) 70%, var(--surface));     /* sunken track: slider switch, segmented control */
+  --field: color-mix(in srgb, var(--ground) 60%, var(--panel));      /* text boxes */
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, white);
+  --accent-line: color-mix(in srgb, var(--accent) 55%, transparent);
+  --ok-soft: color-mix(in srgb, var(--ok) 16%, transparent);
+  --err-soft: color-mix(in srgb, var(--err) 16%, transparent);
+  --warn-soft: color-mix(in srgb, var(--warn) 16%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 16%, transparent);
+  --focus: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent-line);     /* focus ring as a shadow, follows round corners */
+
+  /* Code colors (Catppuccin's own style guide for code). Built from the named colors, so every look gets its own set. */
+  --syn-keyword: var(--mauve);      /* if, for, return, def, class, import */
+  --syn-string: var(--green);       /* "text" */
+  --syn-escape: var(--pink);        /* \n, regex */
+  --syn-comment: var(--overlay);    /* // notes in code */
+  --syn-number: var(--peach);       /* 42, true, null */
+  --syn-type: var(--yellow);        /* String, int, class names */
+  --syn-function: var(--blue);      /* print(), fetch() */
+  --syn-property: var(--lavender);  /* obj.name, CSS properties */
+  --syn-variable: var(--ink);       /* plain names */
+  --syn-builtin: var(--red);        /* self, this, built-ins */
+  --syn-operator: var(--sky);       /* = + => && */
+  --syn-punct: color-mix(in srgb, var(--ink) 60%, var(--overlay)); /* ( ) { } ; , */
+  --syn-tag: var(--blue);           /* <div> */
+  --syn-attr: var(--yellow);        /* class="..." */
+  --syn-meta: var(--pink);          /* #include, @decorator */
+  --syn-added: var(--green); --syn-removed: var(--red);
+  --code-bg: var(--crust);          /* the box code sits in */
+
+  /* Fixed colors that never follow the look. Only for things that must stay white or black whatever the look is. */
+  --paper: #FFFFFF;  /* always white: QR codes, printed pages, words and buttons on top of a video or photo */
+  --shade: #000000;  /* always black: behind a video, and the dark fade under controls that sit on a picture */
+
+  /* Corners. Pick by what the thing IS, not by what looks close. */
+  --r-xs: 4px;     /* tiny marks: checkbox, inline code, small tags */
+  --r-sm: 8px;     /* small things inside a control: menu rows, the x on a tab */
+  --r-md: 10px;    /* controls: buttons, text boxes, dropdowns, list rows */
+  --r-lg: 14px;    /* cards, menus, popovers, toasts */
+  --r-xl: 18px;    /* windows: dialogs, settings, main panes */
+  --r-2xl: 24px;   /* big feature cards */
+  --r-pill: 999px; /* pills, chips, switches */
+  --r-window: 12px; /* the app window's own corner */
+
+  /* Spacing steps (4px grid) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+
+  /* Control heights */
+  --h-xs: 24px; --h-sm: 28px; --h-md: 32px; --h-btn: 36px; --h-lg: 40px;
+  /* Fixed sizes of a few parts, as variables so touch sizes (below) can raise them. */
+  --h-row: 30px;      /* a menu row */
+  --h-seg: 26px;      /* a button inside .segmented */
+  --h-search: 34px;   /* .searchbox */
+  --h-nav: 34px;      /* .navbtn (side menus, settings list) */
+  --h-field: 46px;    /* a settings row (.field) */
+  --sw-w: 38px; --sw-h: 22px; /* on / off switch */
+  --tick: 16px;       /* tick box and round option */
+  --h-fab: 56px;      /* the round floating "add" button (.fab) */
+  --fs-field: 1em;    /* text inside text boxes and dropdowns */
+
+  /* Type. --tx is the app's text size setting (1 = normal); apps that don't have one just leave it alone. */
+  --font-ui: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, 'SF Mono', monospace;
+  --fs-2xs: calc(11px * var(--tx, 1)); --fs-xs: calc(12px * var(--tx, 1)); --fs-sm: calc(13px * var(--tx, 1));
+  --fs-md: calc(14px * var(--tx, 1));  --fs-lg: calc(16px * var(--tx, 1)); --fs-xl: calc(20px * var(--tx, 1));
+  --fs-2xl: calc(24px * var(--tx, 1)); --fs-3xl: calc(28px * var(--tx, 1));
+  --fw-normal: 400; --fw-medium: 500; --fw-bold: 600;
+
+  /* Motion: quick and calm. Nothing bounces. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-1: 120ms; /* hover, press */
+  --dur-2: 180ms; /* switches, menus and dialogs opening */
+  --dur-3: 280ms; /* panels sliding */
+
+  /* Layers */
+  --z-sticky: 20; --z-modal: 50; --z-pop: 60; --z-toast: 70;
+}
+
+/* ---- Touch sizes (opt-in) ------------------------------------------------------------------------------------
+   Bigger controls for fingers, and 16px text in text boxes (anything smaller makes an iPhone zoom in when you tap it).
+   <html data-size="touch"> = always;  data-size="auto" = only on a touch screen (phones, tablets).
+   Leave data-size off and nothing changes. Every part sized with --h-* follows on its own. */
+:root[data-size='touch'] {
+  --h-xs: 32px; --h-sm: 36px; --h-md: 44px; --h-btn: 44px; --h-lg: 48px;
+  --h-row: 44px; --h-seg: 38px; --h-search: 44px; --h-nav: 44px; --h-field: 56px;
+  --sw-w: 48px; --sw-h: 28px; --tick: 22px; --fs-field: 16px;
+}
+@media (pointer: coarse) {
+  :root[data-size='auto'] {
+    --h-xs: 32px; --h-sm: 36px; --h-md: 44px; --h-btn: 44px; --h-lg: 48px;
+    --h-row: 44px; --h-seg: 38px; --h-search: 44px; --h-nav: 44px; --h-field: 56px;
+    --sw-w: 48px; --sw-h: 28px; --tick: 22px; --fs-field: 16px;
+  }
+}

@@ -1,0 +1,6 @@
+/* The shared app theme, all in one. In an app:  @import '<path>/theme/theme.css';  (or import it from the app's main file).
+   Order matters: tokens, then base, then glass, then components. Fonts are separate (fonts.css) so an app can use its own copy. */
+@import './tokens.css';
+@import './base.css';
+@import './glass.css';
+@import './components.css';

@@ -1,0 +1,32 @@
+/* For apps built with Tailwind v4 (Tagged). Import AFTER tokens.css:
+     @import 'tailwindcss';
+     @import '<path>/theme/tokens.css';
+     @import '<path>/theme/tailwind.css';
+   Then the theme works as normal Tailwind classes: bg-panel, text-ink, text-muted, border-line, bg-accent,
+   text-accent-ink, bg-hover, rounded-md, rounded-xl, shadow-pop, font-ui ...
+   To also get the theme's parts (.btn, .dialog, .menu, styled text boxes ...) add these three after it. They go in
+   Tailwind's "components" layer, so a Tailwind class on the same thing still wins:
+     @import '<path>/theme/base.css' layer(components);
+     @import '<path>/theme/glass.css' layer(components);
+     @import '<path>/theme/components.css' layer(components); */
+@theme inline {
+  --color-ground: var(--ground); --color-panel: var(--panel); --color-surface: var(--surface); --color-surface-2: var(--surface-2);
+  --color-crust: var(--crust); --color-line: var(--line); --color-line-soft: var(--line-soft); --color-overlay: var(--overlay);
+  --color-subtle: var(--subtle); --color-ink: var(--ink); --color-muted: var(--muted); --color-well: var(--well); --color-field: var(--field);
+  --color-accent: var(--accent); --color-accent-ink: var(--accent-ink); --color-accent-soft: var(--accent-soft);
+  --color-hover: var(--hover); --color-pressed: var(--pressed); --color-accent-hover: var(--accent-hover); --color-accent-line: var(--accent-line);
+  --color-paper: var(--paper); --color-shade: var(--shade); --color-scrim: var(--scrim);
+  --color-ok: var(--ok); --color-err: var(--err); --color-warn: var(--warn); --color-info: var(--info);
+  --color-ok-soft: var(--ok-soft); --color-err-soft: var(--err-soft); --color-warn-soft: var(--warn-soft); --color-info-soft: var(--info-soft);
+  --color-red: var(--red); --color-maroon: var(--maroon); --color-peach: var(--peach); --color-yellow: var(--yellow);
+  --color-green: var(--green); --color-teal: var(--teal); --color-sky: var(--sky); --color-sapphire: var(--sapphire);
+  --color-blue: var(--blue); --color-lavender: var(--lavender); --color-mauve: var(--mauve); --color-pink: var(--pink);
+  --color-flamingo: var(--flamingo); --color-rosewater: var(--rosewater);
+  --radius-xs: var(--r-xs); --radius-sm: var(--r-sm); --radius-md: var(--r-md); --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl); --radius-2xl: var(--r-2xl); --radius-pill: var(--r-pill);
+  --shadow-card: var(--shadow-1); --shadow-raised: var(--shadow-2); --shadow-pop: var(--shadow-3); --shadow-window: var(--shadow);
+  --font-ui: var(--font-ui); --font-mono: var(--font-mono);
+  --ease-theme: var(--ease);
+}
+/* Old names some apps already use, pointed at the theme so nothing has to be renamed in one go. */
+:root { --background: var(--panel); --foreground: var(--ink); --border: var(--line); --danger: var(--err); --danger-soft: var(--err-soft); }

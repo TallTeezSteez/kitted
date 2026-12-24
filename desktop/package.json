@@ -1,0 +1,56 @@
+{
+  "name": "kitted-desktop",
+  "productName": "Kitted",
+  "version": "1.0.0",
+  "description": "Kitted in its own window, with automatic updates.",
+  "main": "main.js",
+  "private": true,
+  "author": "Draftline",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.6.2"
+  },
+  "devDependencies": {
+    "electron": "45.2.3",
+    "electron-builder": "26.17.0"
+  },
+  "build": {
+    "appId": "com.tallteezsteez.kitted",
+    "productName": "Kitted",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "icon.png"
+    ],
+    "win": {
+      "icon": "icon.png",
+      "target": "nsis",
+      "artifactName": "Kitted-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Kitted"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "TallTeezSteez",
+      "repo": "kitted",
+      "releaseType": "release"
+    },
+    "releaseInfo": {
+      "releaseNotesFile": "release-notes.md"
+    }
+  },
+  "license": "MIT"
+}
