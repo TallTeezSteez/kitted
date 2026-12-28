@@ -1,11 +1,11 @@
 // Offline-first sync: state is cached in IndexedDB per user; every mutation is queued in
-// the outbox and flushed to Supabase (debounced). Pulls merge server rows with any
+// the outbox and flushed to the server (debounced). Pulls merge server rows with any
 // still-pending local changes so nothing typed offline is lost.
 
 import { seedEverything, seedTags } from '../catalog/seed'
 import type { RowMap, Settings, TableName, Tables } from '../domain/types'
-import { kv } from '../lib/kv'
-import { isLocalMode, supabase } from '../lib/supabase'
+import { api, CloudError, isLocalMode, speakFor, type Me } from '../lib/cloud'
+import { kv, local } from '../lib/kv'
 import {
   DEFAULT_SETTINGS, emptyTables, hydrate, onDirty, put, useStore,
   type OutboxEntry, type State,
@@ -26,7 +26,7 @@ interface Cache {
 let persistTimer: number | undefined
 useStore.subscribe((s, prev) => {
   if (!s.userId || s.status !== 'ready') return
-  if (s.t === prev.t && s.settings === prev.settings && s.outbox === prev.outbox) return
+  if (s.t === prev.t && s.settings === prev.settings && s.outbox === prev.outbox && prev.status === 'ready') return
   clearTimeout(persistTimer)
   const uid = s.userId
   persistTimer = window.setTimeout(() => {
@@ -57,52 +57,56 @@ onDirty(() => {
 window.addEventListener('online', () => void syncNow())
 window.addEventListener('offline', () => setSync({ state: 'offline' }))
 
-function serialize(row: object, uid: string) {
-  return { ...row, user_id: uid }
-}
-
 export function flush(): Promise<void> {
   if (flushing) return flushing.then(() => (Object.keys(useStore.getState().outbox).length ? flush() : undefined))
   flushing = doFlush().finally(() => (flushing = null))
   return flushing
 }
 
+/** Hosts cap one request at about 4 MB, and photos live in the rows. */
+const BATCH = 1_500_000
+
+interface Batch {
+  settings?: object
+  upserts: Partial<Record<TableName, object[]>>
+  deletes: Partial<Record<TableName, string[]>>
+}
+
+/** Splits the waiting changes into requests: settings and additions first (parents before children), deletions last. */
+function batches(entries: [string, OutboxEntry][], s: State): Batch[] {
+  const fresh = (): Batch => ({ upserts: {}, deletes: {} })
+  const out = [fresh()]
+  let size = 0
+  if (entries.some(([, e]) => e.table === 'settings')) {
+    const { user_id: _u, seeded: _s, ...rest } = s.settings
+    out[0].settings = rest
+  }
+  for (const table of TABLES) {
+    for (const [, e] of entries) {
+      const row = e.table === table && e.op === 'upsert' ? s.t[table][e.id] : undefined
+      if (!row) continue
+      const bytes = JSON.stringify(row).length
+      if (size && size + bytes > BATCH) {
+        out.push(fresh())
+        size = 0
+      }
+      size += bytes
+      ;(out[out.length - 1].upserts[table] ??= []).push(row)
+    }
+  }
+  for (const [, e] of entries) if (e.op === 'delete' && e.table !== 'settings') (out[out.length - 1].deletes[e.table] ??= []).push(e.id)
+  return out
+}
+
 async function doFlush() {
   const s = useStore.getState()
-  const uid = s.userId
-  if (!supabase || !uid || uid === 'local') return
+  if (isLocalMode || !s.userId) return
   const entries = Object.entries(s.outbox)
   if (!entries.length) return
   if (!navigator.onLine) return setSync({ state: 'offline' })
   setSync({ state: 'syncing', error: null })
   try {
-    // settings
-    const st = entries.find(([, e]) => e.table === 'settings')
-    if (st) {
-      const { user_id: _u, seeded: _s, ...rest } = s.settings
-      const { error } = await supabase.from('settings').upsert(serialize(rest, uid))
-      if (error) throw error
-    }
-    // upserts, parents first
-    for (const table of TABLES) {
-      const rows = entries
-        .filter(([, e]) => e.table === table && e.op === 'upsert')
-        .map(([, e]) => s.t[table][e.id])
-        .filter(Boolean)
-        .map((r) => serialize(r, uid))
-      for (let i = 0; i < rows.length; i += 200) {
-        const { error } = await supabase.from(table).upsert(rows.slice(i, i + 200))
-        if (error) throw error
-      }
-    }
-    // deletes, children first
-    for (const table of [...TABLES].reverse()) {
-      const ids = entries.filter(([, e]) => e.table === table && e.op === 'delete').map(([, e]) => e.id)
-      for (let i = 0; i < ids.length; i += 200) {
-        const { error } = await supabase.from(table).delete().in('id', ids.slice(i, i + 200))
-        if (error) throw error
-      }
-    }
+    for (const b of batches(entries, s)) await api('POST', '/api/data', b)
     // clear exactly what we sent (unless it was modified again meanwhile)
     useStore.setState((cur) => {
       const outbox = { ...cur.outbox }
@@ -111,48 +115,58 @@ async function doFlush() {
     })
     setSync({ state: 'idle', lastAt: new Date().toISOString() })
   } catch (err) {
+    if (signedOutBy(err)) return
     console.error('sync flush failed', err)
-    setSync({ state: navigator.onLine ? 'error' : 'offline', error: (err as Error).message ?? String(err) })
+    failed(err)
     clearTimeout(flushTimer)
     flushTimer = window.setTimeout(() => void flush(), 15000)
   }
 }
 
-// ─── pull ─────────────────────────────────────────────────────
-async function fetchAll<T>(table: string): Promise<T[]> {
-  const out: T[] = []
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase!.from(table).select('*').range(from, from + 999)
-    if (error) throw error
-    out.push(...(data as T[]))
-    if (!data || data.length < 1000) return out
-  }
+function failed(err: unknown) {
+  const offline = !navigator.onLine || (err instanceof CloudError && err.status === 0)
+  setSync({ state: offline ? 'offline' : 'error', error: (err as Error).message ?? String(err) })
 }
 
-function stripUser<T extends object>(r: T): T {
-  const { user_id: _u, ...rest } = r as T & { user_id?: string }
-  return rest as T
+/** The session ended (old, or signed out on another device). Back to the sign-in screen; waiting changes stay on this device
+ *  and are sent after signing in again. */
+function signedOutBy(err: unknown): boolean {
+  if (!(err instanceof CloudError) || err.status !== 401) return false
+  void showSignIn()
+  return true
+}
+
+// ─── pull ─────────────────────────────────────────────────────
+interface Snapshot {
+  settings?: Settings | null
+  isOwner?: boolean
+  tables: Partial<Record<TableName, object[]>>
+  next: string | null
 }
 
 function numify<T extends object>(r: T): T {
-  // numeric columns come back as strings from PostgREST
+  // numeric columns come back as strings
   const o = r as Record<string, unknown>
   for (const k of ['price', 'weight_oz']) if (typeof o[k] === 'string') o[k] = Number(o[k])
   return r
 }
 
 export async function pull(): Promise<{ empty: boolean }> {
-  if (!supabase) return { empty: false }
-  const results = await Promise.all(TABLES.map((t) => fetchAll<RowMap[typeof t]>(t)))
-  const { data: settingsRow, error: se } = await supabase.from('settings').select('*').maybeSingle()
-  if (se) throw se
+  if (isLocalMode) return { empty: false }
+  const first = await api<Snapshot>('GET', '/api/data')
+  const items = first.tables.items ?? []
+  for (let next = first.next; next; ) {
+    const page = await api<Snapshot>('GET', `/api/data?after=${next}`)
+    items.push(...(page.tables.items ?? []))
+    next = page.next
+  }
 
   const s = useStore.getState()
   const t = emptyTables()
-  TABLES.forEach((table, i) => {
+  for (const table of TABLES) {
     const tbl = t[table] as Record<string, object>
-    for (const r of results[i]) tbl[(r as { id: string }).id] = numify(stripUser(r))
-  })
+    for (const r of (table === 'items' ? items : first.tables[table] ?? []) as RowMap[typeof table][]) tbl[r.id] = numify(r)
+  }
   // re-apply pending local changes on top of the server snapshot
   for (const e of Object.values(s.outbox)) {
     if (e.table === 'settings') continue
@@ -161,21 +175,14 @@ export async function pull(): Promise<{ empty: boolean }> {
     else if (s.t[e.table][e.id]) tbl[e.id] = s.t[e.table][e.id]
   }
   const pendingSettings = Object.values(s.outbox).some((e) => e.table === 'settings')
-  let settings: Settings
-  if (pendingSettings) settings = s.settings
-  else if (settingsRow) settings = { ...DEFAULT_SETTINGS, ...stripUser(settingsRow as Settings) }
-  else {
-    // trigger should have created it; create now if not
-    const { data } = await supabase.from('settings').insert({}).select().maybeSingle()
-    settings = { ...DEFAULT_SETTINGS, ...(data ? stripUser(data as Settings) : {}) }
-  }
-  hydrate(t, settings)
+  hydrate(t, pendingSettings || !first.settings ? s.settings : { ...DEFAULT_SETTINGS, ...first.settings })
+  useStore.setState({ isOwner: !!first.isOwner })
   setSync({ state: 'idle', lastAt: new Date().toISOString(), error: null })
-  return { empty: results[TABLES.indexOf('lists')].length === 0 }
+  return { empty: !(first.tables.lists ?? []).length }
 }
 
 export async function syncNow() {
-  if (!supabase || !useStore.getState().userId) return
+  if (isLocalMode || !useStore.getState().userId) return
   try {
     await flush()
     if (Object.keys(useStore.getState().outbox).length) return
@@ -183,7 +190,7 @@ export async function syncNow() {
     const { empty } = await pull()
     if (empty) await maybeSeed()
   } catch (err) {
-    setSync({ state: navigator.onLine ? 'error' : 'offline', error: (err as Error).message })
+    if (!signedOutBy(err)) failed(err)
   }
 }
 
@@ -191,11 +198,9 @@ export async function syncNow() {
 /** Seed starter lists once per account. The DB claim makes this safe when several
  *  tabs or devices sign in at the same moment — only the first caller seeds. */
 async function maybeSeed() {
-  if (!supabase) return seedAll()
+  if (isLocalMode) return seedAll()
   if (Object.keys(useStore.getState().outbox).length) return
-  const { data, error } = await supabase.rpc('claim_seed')
-  if (error) throw error
-  if (data === true) seedAll()
+  if ((await api<{ seed: boolean }>('POST', '/api/seed', {})).seed) seedAll()
 }
 
 function seedAll() {
@@ -204,8 +209,8 @@ function seedAll() {
   put('lists', rows.lists)
   put('sections', rows.sections)
   put('items', rows.items)
-  // on Supabase the built-in tags come from the signup trigger
-  if (!supabase) put('tags', seedTags())
+  // on the server the built-in tags come with the account
+  if (isLocalMode) put('tags', seedTags())
 }
 
 /** Fill in fields that caches written by older versions don't have. */
@@ -217,6 +222,7 @@ function upgradeCache(t: Tables): Tables {
 }
 
 async function openAccount(userId: string, email: string | null) {
+  speakFor(isLocalMode ? null : userId)
   const cached = await kv.get<Cache>(cacheKey(userId))
   useStore.setState({
     userId, email, isOwner: false,
@@ -226,7 +232,7 @@ async function openAccount(userId: string, email: string | null) {
     status: cached ? 'ready' : 'loading',
   })
 
-  if (!supabase) {
+  if (isLocalMode) {
     if (!cached) seedAll()
     else if (!Object.keys(useStore.getState().t.tags).length) put('tags', seedTags())
     useStore.setState({ status: 'ready' })
@@ -235,37 +241,67 @@ async function openAccount(userId: string, email: string | null) {
 
   try {
     await flush()
+    if (useStore.getState().userId !== userId) return
     const { empty } = await pull()
     if (empty) await maybeSeed()
-    const { data } = await supabase.from('app_owners').select('user_id').maybeSingle()
-    useStore.setState({ isOwner: !!data })
   } catch (err) {
-    // first open while offline shows an empty app; the next successful sync seeds it
+    if (signedOutBy(err)) return
     console.error('initial sync failed', err)
-    setSync({ state: navigator.onLine ? 'error' : 'offline', error: (err as Error).message })
+    failed(err)
+    // Nothing saved on this device yet: an empty app would look like lost gear, and its starting settings would overwrite the
+    // real ones. Keep the opening screen up and try again.
+    if (!cached) {
+      setTimeout(() => {
+        const s = useStore.getState()
+        if (s.userId === userId && s.status === 'loading') void openAccount(userId, email)
+      }, 5000)
+      return
+    }
   }
-  useStore.setState({ status: 'ready' })
+  if (useStore.getState().userId === userId) useStore.setState({ status: 'ready' })
+}
+
+/** Who was signed in on this device, so Kitted opens without a connection too. */
+const ME = 'kitted:me'
+
+/** Asks the server who is signed in, and opens their gear. Used after every way of signing in. */
+export async function enter() {
+  const me = await api<Me>('GET', '/api/me')
+  local.set(ME, me)
+  await openAccount(me.id, me.email)
+}
+
+async function showSignIn() {
+  // let the last changes reach the cache first: the timer above would skip them once nobody is signed in
+  const s = useStore.getState()
+  if (s.userId && s.status === 'ready') await kv.set(cacheKey(s.userId), { t: s.t, settings: s.settings, outbox: s.outbox } satisfies Cache)
+  speakFor(null)
+  local.set(ME, null)
+  useStore.setState({ status: 'signedOut', userId: null, email: null, isOwner: false, t: emptyTables(), outbox: {} })
 }
 
 export function startSession() {
-  if (!supabase) {
+  if (isLocalMode) {
     void openAccount('local', null)
     return
   }
-  let current: string | null | undefined // undefined = no auth event seen yet
-  supabase.auth.onAuthStateChange((_event, session) => {
-    const uid = session?.user.id ?? null
-    if (uid === current) return
-    current = uid
-    // defer: calling supabase from inside this callback can deadlock the auth lock
-    if (uid) setTimeout(() => void openAccount(uid, session!.user.email ?? null), 0)
-    else useStore.setState({ status: 'signedOut', userId: null, email: null, t: emptyTables(), outbox: {} })
-  })
+  // an invite or reset link always shows its own screen
+  if (/^#(join|reset|setup)\b/.test(window.location.hash)) return void useStore.setState({ status: 'signedOut' })
+  const me = local.get<Me | null>(ME, null)
+  if (me) void openAccount(me.id, me.email)
+  else enter().catch(() => void showSignIn())
 }
 
+/** Leaves this device clean. Throws when the server can't be reached, because then the session would still be open. */
 export async function signOut() {
   const uid = useStore.getState().userId
-  if (Object.keys(useStore.getState().outbox).length) await flush().catch(() => {})
+  if (Object.keys(useStore.getState().outbox).length) await flush()
+  if (Object.keys(useStore.getState().outbox).length) throw new Error('Some changes haven’t synced yet. Connect first, so nothing gets lost.')
+  await api('POST', '/api/auth/sign-out', {})
+  await forget(uid)
+}
+
+export async function forget(uid: string | null) {
+  await showSignIn()
   if (uid) await kv.del(cacheKey(uid))
-  await supabase?.auth.signOut()
 }

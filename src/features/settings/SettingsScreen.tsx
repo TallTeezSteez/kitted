@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { desktop, previewTransparency, saveTransparency, TRANSPARENCY_MAX, useTransparency, useUpdateStatus } from '../../lib/desktop'
 import { checkOwmKey } from '../../lib/remote'
-import { isLocalMode } from '../../lib/supabase'
+import { isLocalMode } from '../../lib/cloud'
 import {
   deleteAccount, deleteAllLists, exportData, resetToDefaults, restore,
 } from '../../state/actions'
@@ -12,11 +12,13 @@ import { signOut, syncNow } from '../../state/sync'
 import { Icon } from '../../ui/Icon'
 import { Toggle } from '../../ui/Toggle'
 import { confirmDialog, toast } from '../../ui/overlay'
+import { openNewPassword } from '../auth/AuthScreen'
 import { openDefaultsPreview } from './DefaultsPreview'
+import { People } from './People'
 import { openRules } from './Rules'
 import { openWelcome } from './Welcome'
 
-type Pane = 'look' | 'general' | 'pricing' | 'desktop' | 'lists' | 'account' | 'danger'
+type Pane = 'look' | 'general' | 'pricing' | 'desktop' | 'lists' | 'account' | 'people' | 'danger'
 
 const THEMES: { value: 'mocha' | 'light' | 'dark' | 'system'; label: string }[] = [
   { value: 'mocha', label: 'Catppuccin Mocha' },
@@ -29,6 +31,7 @@ const THEMES: { value: 'mocha' | 'light' | 'dark' | 'system'; label: string }[] 
  *  as a page instead of a popup so the bottom nav keeps working. */
 export function SettingsScreen() {
   const s = useStore((st) => st.settings)
+  const isOwner = useStore((st) => st.isOwner)
   const [pane, setPane] = useState<Pane>('look')
   const panes: { id: Pane; label: string; icon: string }[] = [
     { id: 'look', label: 'Look', icon: 'sun' },
@@ -37,6 +40,7 @@ export function SettingsScreen() {
     ...(desktop() ? [{ id: 'desktop' as const, label: 'Desktop app', icon: 'monitor' }] : []),
     { id: 'lists', label: 'Lists', icon: 'list' },
     { id: 'account', label: 'Account', icon: 'user' },
+    ...(isOwner ? [{ id: 'people' as const, label: 'People', icon: 'users' }] : []),
     { id: 'danger', label: 'Danger zone', icon: 'alert' },
   ]
   const title = panes.find((p) => p.id === pane)?.label
@@ -106,6 +110,7 @@ export function SettingsScreen() {
               </>
             )}
             {pane === 'account' && <Account />}
+            {pane === 'people' && <People />}
             {pane === 'danger' && <DangerZone />}
           </div>
         </div>
@@ -409,8 +414,14 @@ function Account() {
       </div>
       {!isLocalMode && (
         <div className="field">
+          <label>Password<div className="hint">Changing it signs out your other devices.</div></label>
+          <button className="btn soft" onClick={openNewPassword}><Icon name="key" size={18} /> Change password</button>
+        </div>
+      )}
+      {!isLocalMode && (
+        <div className="field">
           <label>Sign out<div className="hint">Your lists stay in your account.</div></label>
-          <button className="btn" onClick={() => void signOut()}><Icon name="logout" size={18} /> Sign out</button>
+          <button className="btn" onClick={() => signOut().catch((e: Error) => toast(e.message))}><Icon name="logout" size={18} /> Sign out</button>
         </div>
       )}
     </>

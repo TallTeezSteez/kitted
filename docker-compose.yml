@@ -1,0 +1,27 @@
+# Kitted at home: `docker compose up -d`, then open http://<this computer>:8787.
+# The setup code for the first account is in the log: docker compose logs app
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports: ['8787:8787']
+    environment:
+      DATABASE_URL: postgres://kitted:${DB_PASSWORD:-kitted}@db:5432/kitted
+      APP_URL: ${APP_URL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      db: { condition: service_healthy }
+  db: # only the app can reach it: it has no port of its own on this computer
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kitted
+      POSTGRES_DB: kitted
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-kitted}
+    volumes: ['db:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kitted']
+      interval: 5s
+      retries: 20
+volumes:
+  db:

@@ -31,3 +31,4 @@ dist-ssr
 # Desktop app
 desktop/node_modules
 desktop/release
+dist-server

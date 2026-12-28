@@ -5,10 +5,10 @@ import type {
   Category, ConditionKey, Item, List, ListKind, Rule, Section, ShoppingItem, TableName, Tag, Trip, TripConfig,
 } from '../domain/types'
 import { newId, posBetween } from '../lib/id'
-import { supabase } from '../lib/supabase'
+import { api, isLocalMode } from '../lib/cloud'
 import { buildIndex, buildRegistry, buildTags, itemsOfList } from './registry'
 import { patch, patchMany, patchSettings, put, remove, useStore } from './store'
-import { flush } from './sync'
+import { flush, forget } from './sync'
 
 const S = () => useStore.getState()
 const reg = () => buildRegistry(S().t)
@@ -242,15 +242,14 @@ export function deleteAllLists() {
 }
 
 export async function deleteAccount() {
-  if (!supabase) {
+  if (isLocalMode) {
     useStore.setState({ outbox: {} })
     resetToDefaults()
     return
   }
-  useStore.setState({ outbox: {} })
-  const { error } = await supabase.rpc('delete_my_account')
-  if (error) throw error
-  await supabase.auth.signOut()
+  const uid = S().userId
+  await api('DELETE', '/api/me')
+  await forget(uid)
 }
 
 // ─── shopping ─────────────────────────────────────────────────

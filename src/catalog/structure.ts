@@ -110,8 +110,8 @@ export const SYSTEM_LISTS: CatalogSystemList[] = [
   { key: 'packing', name: 'Packing List', system: 'packing' },
 ]
 
-/** Built-in item tags. On Supabase these are seeded by public.seed_builtin_tags()
- *  (supabase/migrations/0003_item_tags.sql) — keep the two in step. */
+/** Built-in item tags. On the server they come with a new account
+ *  (starter in server/data.ts); keep the two in step. */
 export const BUILTIN_TAGS = [
   { key: 'maintenance', name: 'Maintenance', color: 'amber', icon: 'wrench' },
   { key: 'charge', name: 'Charge', color: 'blue', icon: 'battery' },

@@ -66,7 +66,7 @@ export function seedEverything(): SeedRows {
   return out
 }
 
-/** Built-in tags for local mode (Supabase seeds them server-side). */
+/** Built-in tags for local mode (on the server they come with the account). */
 export function seedTags(): Tag[] {
   return BUILTIN_TAGS.map((t, i) => ({
     id: newId(), name: t.name, color: t.color, icon: t.icon,

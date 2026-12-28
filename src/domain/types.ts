@@ -1,4 +1,4 @@
-// Row types mirror supabase/migrations/0001_init.sql one-to-one.
+// Row types mirror the tables in server/schema.ts one-to-one.
 
 export type ConditionKey =
   | 'hiking' | 'rain' | 'snow' | 'bugs' | 'sun'
@@ -38,7 +38,7 @@ export interface Section extends BuiltinRow {
   note: string | null
 }
 
-/** Built-in tags come from the DB (seed_builtin_tags); custom ones have builtin_key null. */
+/** Built-in tags come with the account (starter in server/data.ts); custom ones have builtin_key null. */
 export interface Tag extends BuiltinRow {
   name: string
   /** color token: 'amber' | 'blue' | 'teal' | 'neutral' (the .tc-<color> classes in app.css) */
@@ -126,7 +126,7 @@ export interface Settings {
   owm_key: string | null
   show_weights: boolean
   onboarded: boolean
-  /** set once by the claim_seed() RPC; never changed by the client */
+  /** set once by /api/seed; never changed by the client */
   seeded?: boolean
   vehicles: Vehicles
   calc: CalcState

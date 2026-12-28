@@ -25,7 +25,7 @@ export interface State {
   sync: { state: SyncState; lastAt: string | null; error: string | null }
 }
 
-/** Mirrors the column defaults in supabase/migrations/0001_init.sql (used offline / local mode). */
+/** Mirrors the column defaults in server/schema.ts (used offline / local mode). */
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'mocha',
   advanced: true,

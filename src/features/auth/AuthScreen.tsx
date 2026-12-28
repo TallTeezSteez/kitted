@@ -1,42 +1,61 @@
-import { useState } from 'react'
-import { supabase } from '../../lib/supabase'
+import { useEffect, useState } from 'react'
+import { api, signIn } from '../../lib/cloud'
+import { enter } from '../../state/sync'
 import { Icon } from '../../ui/Icon'
 import { Logo } from '../../ui/Logo'
+import { confirmDialog, openSheet, toast } from '../../ui/overlay'
 
-type Mode = 'signin' | 'signup' | 'reset'
+/** Nobody signs up on their own. join and reset come from a link (#join=…), setup makes the owner's account. */
+type Mode = 'signin' | 'join' | 'reset' | 'setup'
+
+const link = /^#(join|reset)=([\w-]+)$/
+
+const WORDS: Record<Mode, { title: string; hint: string; go: string }> = {
+  signin: { title: 'Sign in', hint: '', go: 'SIGN IN' },
+  join: { title: 'You’re invited', hint: 'Pick the email and password you want to sign in with.', go: 'CREATE ACCOUNT' },
+  reset: { title: 'Choose a new password', hint: 'This signs you out on your other devices.', go: 'SAVE PASSWORD' },
+  setup: { title: 'Set up Kitted', hint: 'Makes the owner’s account, or gives the owner a new password. The setup code is in the server’s settings or its log.', go: 'CONTINUE' },
+}
 
 export function AuthScreen() {
-  const [mode, setMode] = useState<Mode>('signin')
+  const [from] = useState(() => link.exec(window.location.hash))
+  const [mode, setMode] = useState<Mode>((from?.[1] as Mode) ?? (window.location.hash === '#setup' ? 'setup' : 'signin'))
+  const [canSetup, setCanSetup] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    api<{ needsSetup: boolean; canMove: boolean; canSetup: boolean }>('GET', '/api/config')
+      .then((c) => {
+        setCanSetup(c.canSetup)
+        if (c.needsSetup && !c.canMove && c.canSetup && !from) setMode('setup')
+      })
+      .catch(() => {})
+  }, [from])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!supabase) return
-    setBusy(true)
-    setMsg(null)
+    setBusy('One sec…')
+    setError(null)
     try {
-      if (mode === 'signin') {
-        const { error } = await supabase.auth.signInWithPassword({ email, password })
-        if (error) throw error
-      } else if (mode === 'signup') {
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
-        if (error) throw error
-        if (!data.session) setMsg({ kind: 'ok', text: 'Check your email to confirm your account, then sign in.' })
-      } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })
-        if (error) throw error
-        setMsg({ kind: 'ok', text: 'If that email has an account, a reset link is on its way.' })
-      }
+      let moved: Record<string, number> | null = null
+      if (mode === 'signin') moved = await signIn(email, password, () => setBusy('Bringing your gear over…'))
+      else if (mode === 'setup') await api('POST', '/api/setup', { code, email, password })
+      else await api('POST', `/api/${mode}`, { token: from?.[2], email, password })
+      if (window.location.hash && !window.location.hash.startsWith('#/')) history.replaceState(null, '', '/')
+      await enter()
+      if (moved) showMoved(moved)
     } catch (err) {
-      setMsg({ kind: 'error', text: (err as Error).message })
-    } finally {
-      setBusy(false)
+      setError((err as Error).message)
+      setBusy(null)
     }
   }
 
+  const w = WORDS[mode]
+  const fresh = mode !== 'signin'
   return (
     <div className="auth">
       <div className="auth-card">
@@ -47,41 +66,74 @@ export function AuthScreen() {
             <div className="tagline">Get in control and get Kitted out</div>
           </div>
         </div>
-        <div className="segmented">
-          <button className={mode === 'signin' ? 'on' : ''} onClick={() => setMode('signin')}>Sign in</button>
-          <button className={mode === 'signup' ? 'on' : ''} onClick={() => setMode('signup')}>Create account</button>
+        <div>
+          <h1 className="dlg-title">{w.title}</h1>
+          {w.hint && <p className="hint">{w.hint}</p>}
         </div>
         <form onSubmit={submit} className="auth-form">
-          <label className="formfield">
-            <span>Email</span>
-            <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-          </label>
-          {mode !== 'reset' && (
+          {mode === 'setup' && (
             <label className="formfield">
-              <span>Password</span>
-              <input
-                type="password"
-                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                required
-                minLength={mode === 'signup' ? 8 : undefined}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <span>Setup code</span>
+              <input autoComplete="off" required value={code} onChange={(e) => setCode(e.target.value)} />
             </label>
           )}
-          {msg && <p className={`hint ${msg.kind === 'error' ? 'error' : 'ok'}`}>{msg.text}</p>}
-          <button className="btn primary wide" disabled={busy}>
-            {busy ? 'One sec…' : mode === 'signin' ? 'SIGN IN' : mode === 'signup' ? 'CREATE ACCOUNT' : 'SEND RESET LINK'}
-          </button>
-          {mode === 'signin' && <button type="button" className="btn link" onClick={() => setMode('reset')}>Forgot password?</button>}
-          {mode === 'reset' && <button type="button" className="btn link" onClick={() => setMode('signin')}>Back to sign in</button>}
+          {mode !== 'reset' && (
+            <label className="formfield">
+              <span>Email</span>
+              <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+            </label>
+          )}
+          <label className="formfield">
+            <span>{fresh ? 'New password (8 letters or more)' : 'Password'}</span>
+            <input
+              type="password"
+              autoComplete={fresh ? 'new-password' : 'current-password'}
+              required
+              minLength={fresh ? 8 : undefined}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          {error && <p className="hint error" role="alert">{error}</p>}
+          <button className="btn primary wide" disabled={!!busy}>{busy ?? w.go}</button>
+          {mode === 'signin' && (
+            <details className="explainer">
+              <summary>Forgot your password, or new here?</summary>
+              <p className="hint">Kitted is invite only. The person who runs it can send you a link to join or to pick a new password.</p>
+              {canSetup && <button type="button" className="btn link" onClick={() => setMode('setup')}>I have a setup code</button>}
+            </details>
+          )}
+          {fresh && <button type="button" className="btn link" onClick={() => { setMode('signin'); setError(null) }}>Back to sign in</button>}
         </form>
       </div>
     </div>
   )
 }
 
-export function NewPassword({ close }: { close: () => void }) {
+const NAMES: [string, string][] = [
+  ['items', 'items'], ['lists', 'lists'], ['sections', 'sections'], ['categories', 'categories'], ['trips', 'saved trips'], ['shopping_items', 'shopping list items'], ['rules', 'reminders'],
+]
+
+/** What came over, counted by the server on both sides before it was saved. */
+function showMoved(moved: Record<string, number>) {
+  void confirmDialog({
+    title: 'Your gear is here',
+    body: (
+      <>
+        <p>Everything was copied and counted, and nothing is missing:</p>
+        <ul>{NAMES.filter(([k]) => moved[k]).map(([k, name]) => <li key={k}><b>{moved[k]}</b> {name}</li>)}</ul>
+        <p>Same email and password as before.</p>
+      </>
+    ),
+    confirm: 'Got it',
+    notice: true,
+  })
+}
+
+export const openNewPassword = () => openSheet((close) => <NewPassword close={close} />)
+
+function NewPassword({ close }: { close: () => void }) {
+  const [old, setOld] = useState('')
   const [pw, setPw] = useState('')
   const [err, setErr] = useState<string | null>(null)
   return (
@@ -89,22 +141,30 @@ export function NewPassword({ close }: { close: () => void }) {
       className="dialog"
       onSubmit={async (e) => {
         e.preventDefault()
-        const { error } = await supabase!.auth.updateUser({ password: pw })
-        if (error) setErr(error.message)
-        else close()
+        try {
+          await api('POST', '/api/auth/change-password', { currentPassword: old, newPassword: pw, revokeOtherSessions: true })
+          close()
+          toast('Password changed')
+        } catch (e2) {
+          setErr((e2 as Error).message)
+        }
       }}
     >
       <header>
-        <h2 className="dlg-title">Choose a new password</h2>
+        <h2 className="dlg-title">Change password</h2>
         <span className="grow" />
         <button type="button" className="iconbtn" onClick={close} aria-label="Close"><Icon name="x" size={18} /></button>
       </header>
       <div className="bodypad stack">
-        <label className="formfield"><span>New password</span><input type="password" autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} autoFocus /></label>
-      {err && <p className="hint error">{err}</p>}
+        <label className="formfield"><span>Password now</span><input type="password" autoComplete="current-password" required value={old} onChange={(e) => setOld(e.target.value)} autoFocus /></label>
+        <label className="formfield"><span>New password (8 letters or more)</span><input type="password" autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+        {err && <p className="hint error" role="alert">{err}</p>}
       </div>
       <footer>
-        <span className="grow" /><button className="btn primary" type="submit">Save password</button></footer>
+        <span className="grow" />
+        <button type="button" className="btn" onClick={close}>Cancel</button>
+        <button className="btn primary" type="submit">Save password</button>
+      </footer>
     </form>
   )
 }
