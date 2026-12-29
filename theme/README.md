@@ -3,7 +3,7 @@
 **Version 2026-11-12.6** (see Changes at the bottom; each app's copy should show the same version).
 
 One look for all the apps: Catppuccin Mocha, glass windows, round corners, thin lines.
-This folder is the master copy. Drift loads it directly. Other apps get a copy of this folder.
+The master copy is the `theme/` folder in the app-team repo. Every app gets a copy of it.
 
 **See it:** open `preview.html` in a browser. It shows every color, button, control, the settings window and the
 menu. The switch at the top right changes the look (Mocha, Latte, Dark, Black) and the slider tests glass.
@@ -153,10 +153,10 @@ Text in text boxes goes to 16 px in touch sizes, so an iPhone doesn't zoom in wh
 
 ## Changing the theme
 
-The master copy lives in the Drift repo (GitHub `TallTeezSteez/drift`, folder `theme/`). Every app has a copy.
+The master copy lives in the app-team repo (GitHub `TallTeezSteez/app-team`, folder `theme/`). Every app has a copy.
 Any app's chat may change the theme, as long as it changes the master first, so all apps stay the same:
 
-1. **Change the master, in its own pull request** on the Drift repo, touching only `theme/`. Never fix the look in
+1. **Change the master, in its own pull request** on the app-team repo, touching only `theme/`. Never fix the look in
    one app only.
 2. In the same pull request: add the new part or value to `tokens.css` / `components.css`, show it in
    `preview.html`, add it to `tokens.json` if it's a color or size, list it in the Parts list above, bump the

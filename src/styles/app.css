@@ -2,7 +2,7 @@
    Kitted's own parts. The look (colors, corners, shadows, buttons, text boxes, dropdowns, switches, dialogs,
    menus, toast, the settings window, the floating button and the bottom nav) comes from the shared theme in
    /theme (loaded first in main.tsx). Everything here is built from the theme's variables: never write a color,
-   corner size or shadow by hand. Anything more than one app could use goes into the theme's master (Drift repo).
+   corner size or shadow by hand. Anything more than one app could use goes into the theme's master (app-team repo).
    ========================================================================================================== */
 
 /* Text a touch bigger than the theme's default (15px body), for reading gear lists on a phone. */
