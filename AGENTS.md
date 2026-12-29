@@ -47,7 +47,6 @@ Personal gear-checklist + trip-planning PWA. Vite + React 19 + TypeScript, zusta
 - Requests are capped at about 4 MB on Vercel and photos live in the rows, so reads come in pages and writes in batches (`read` in `server/data.ts`, `batches` in `state/sync.ts`).
 - Nobody signs up on their own: setup code for the owner, invite links for everyone else (`server/people.ts`). Links are stored as hashes and work once. There is no email service.
 - Vercel previews use the schema `preview`, production uses `kitted` (`server/db.ts`), so a preview never shows or changes real data.
-- `server/move.ts` moves accounts from the old Supabase backend on their first sign-in. It goes, together with the `VITE_SUPABASE_*` variables, once everyone is over.
 
 ## Deploying
 - `main` is production (Vercel deploys it automatically). Work on a branch, push it, and wait for the Vercel preview to succeed. Check with `gh api repos/TallTeezSteez/kitted/commits/<sha>/statuses`. Only then fast-forward `main`.

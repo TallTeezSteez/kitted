@@ -5,7 +5,6 @@ import { claimSeed, read, write } from './data.js'
 import { allowed, hasDatabase, pool, prepare } from './db.js'
 import { estimate } from './estimate.js'
 import { IP_HEADER, json, Problem, readJson } from './http.js'
-import { canMove, move } from './move.js'
 import { hasOwner, isOwner, join, makeLink, people, removePerson, reset, setup, setupCode } from './people.js'
 
 const DAY = 60 * 60 * 24
@@ -66,10 +65,10 @@ export async function handle(req: Request): Promise<Response> {
 async function route(req: Request, url: URL, what: string, auth: Auth): Promise<Response> {
   const ip = req.headers.get(IP_HEADER) ?? 'unknown'
   /** Signs someone in who just proved who they are, and passes on the cookies. */
-  const enter = async (email: string, password: unknown, more: object = {}) => {
+  const enter = async (email: string, password: unknown) => {
     const res = await auth.api.signInEmail({ body: { email, password: String(password) }, headers: req.headers, asResponse: true })
     if (!res.ok) throw new Problem(500, 'Your account is ready. Sign in with it now.')
-    const out = json({ ok: true, ...more })
+    const out = json({ ok: true })
     for (const c of res.headers.getSetCookie()) out.headers.append('set-cookie', c)
     return out
   }
@@ -79,7 +78,7 @@ async function route(req: Request, url: URL, what: string, auth: Auth): Promise<
 
   switch (what) {
     case 'GET /api/config':
-      return json({ needsSetup: !(await hasOwner()), canMove, canSetup: !!(await setupCode()) })
+      return json({ needsSetup: !(await hasOwner()), canSetup: !!(await setupCode()) })
     case 'POST /api/join': {
       await slow('join', 20)
       const body = await readJson(req)
@@ -94,12 +93,6 @@ async function route(req: Request, url: URL, what: string, auth: Auth): Promise<
       await slow('setup', 10)
       const body = await readJson(req)
       return enter(await setup(body), body.password)
-    }
-    case 'POST /api/move': {
-      await slow('move', 10)
-      const body = await readJson(req)
-      const { email, moved } = await move(body)
-      return enter(email, body.password, { moved })
     }
   }
 

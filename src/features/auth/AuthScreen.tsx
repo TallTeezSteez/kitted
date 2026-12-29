@@ -3,7 +3,7 @@ import { api, signIn } from '../../lib/cloud'
 import { enter } from '../../state/sync'
 import { Icon } from '../../ui/Icon'
 import { Logo } from '../../ui/Logo'
-import { confirmDialog, openSheet, toast } from '../../ui/overlay'
+import { openSheet, toast } from '../../ui/overlay'
 
 /** Nobody signs up on their own. join and reset come from a link (#join=…), setup makes the owner's account. */
 type Mode = 'signin' | 'join' | 'reset' | 'setup'
@@ -28,10 +28,10 @@ export function AuthScreen() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    api<{ needsSetup: boolean; canMove: boolean; canSetup: boolean }>('GET', '/api/config')
+    api<{ needsSetup: boolean; canSetup: boolean }>('GET', '/api/config')
       .then((c) => {
         setCanSetup(c.canSetup)
-        if (c.needsSetup && !c.canMove && c.canSetup && !from) setMode('setup')
+        if (c.needsSetup && c.canSetup && !from) setMode('setup')
       })
       .catch(() => {})
   }, [from])
@@ -41,13 +41,11 @@ export function AuthScreen() {
     setBusy('One sec…')
     setError(null)
     try {
-      let moved: Record<string, number> | null = null
-      if (mode === 'signin') moved = await signIn(email, password, () => setBusy('Bringing your gear over…'))
+      if (mode === 'signin') await signIn(email, password)
       else if (mode === 'setup') await api('POST', '/api/setup', { code, email, password })
       else await api('POST', `/api/${mode}`, { token: from?.[2], email, password })
       if (window.location.hash && !window.location.hash.startsWith('#/')) history.replaceState(null, '', '/')
       await enter()
-      if (moved) showMoved(moved)
     } catch (err) {
       setError((err as Error).message)
       setBusy(null)
@@ -108,26 +106,6 @@ export function AuthScreen() {
       </div>
     </div>
   )
-}
-
-const NAMES: [string, string][] = [
-  ['items', 'items'], ['lists', 'lists'], ['sections', 'sections'], ['categories', 'categories'], ['trips', 'saved trips'], ['shopping_items', 'shopping list items'], ['rules', 'reminders'],
-]
-
-/** What came over, counted by the server on both sides before it was saved. */
-function showMoved(moved: Record<string, number>) {
-  void confirmDialog({
-    title: 'Your gear is here',
-    body: (
-      <>
-        <p>Everything was copied and counted, and nothing is missing:</p>
-        <ul>{NAMES.filter(([k]) => moved[k]).map(([k, name]) => <li key={k}><b>{moved[k]}</b> {name}</li>)}</ul>
-        <p>Same email and password as before.</p>
-      </>
-    ),
-    confirm: 'Got it',
-    notice: true,
-  })
 }
 
 export const openNewPassword = () => openSheet((close) => <NewPassword close={close} />)

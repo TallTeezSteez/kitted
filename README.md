@@ -44,7 +44,6 @@ server/
   data.ts       reading and writing a person's gear
   people.ts     accounts, invites, password resets, setup code
   estimate.ts   fuel/grocery/weather lookups (Claude with web search), owner only
-  move.ts       one-time move from the old Supabase backend
   node.ts       the server for a home install
 api/index.ts    Vercel's door to server/app.ts
 ```

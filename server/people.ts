@@ -21,7 +21,8 @@ export function checkPassword(v: unknown): string {
 }
 
 /** Adds a person who can sign in. The caller adds what they start with. */
-export async function addPerson(c: pg.PoolClient, email: string, passwordHash: string, id: string = randomUUID()): Promise<string> {
+export async function addPerson(c: pg.PoolClient, email: string, passwordHash: string): Promise<string> {
+  const id = randomUUID()
   const made = await c.query('insert into "user" ("id", "name", "email") values ($1, $2, $2) on conflict do nothing', [id, email])
   if (!made.rowCount) throw new Problem(409, 'That email already has an account. Sign in instead.')
   await c.query(`insert into "account" ("id", "accountId", "providerId", "userId", "password") values ($1, $2, 'credential', $2, $3)`, [randomUUID(), id, passwordHash])

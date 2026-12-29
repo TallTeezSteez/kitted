@@ -44,16 +44,11 @@ export interface Person extends Me {
   owner: boolean
 }
 
-/** Signs in. Someone from before the move has no account here yet: then their gear is brought over first. */
-export async function signIn(email: string, password: string, onMove: () => void): Promise<Record<string, number> | null> {
+export async function signIn(email: string, password: string): Promise<void> {
   try {
     await api('POST', '/api/auth/sign-in/email', { email, password })
-    return null
   } catch (e) {
-    if (!(e instanceof CloudError) || e.status !== 401) throw e
-    const { canMove } = await api<{ canMove: boolean }>('GET', '/api/config')
-    if (!canMove) throw new CloudError(401, 'That email and password don’t match')
-    onMove()
-    return (await api<{ moved: Record<string, number> }>('POST', '/api/move', { email, password })).moved
+    if (e instanceof CloudError && e.status === 401) throw new CloudError(401, 'That email and password don’t match')
+    throw e
   }
 }

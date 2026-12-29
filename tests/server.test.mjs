@@ -1,8 +1,7 @@
-// Runs the real server against a real Postgres (DATABASE_URL, a throwaway one) and a pretend old Supabase.
+// Runs the real server against a real Postgres (DATABASE_URL, a throwaway one).
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { createServer } from 'node:http'
 import { after, before, test } from 'node:test'
 import pg from 'pg'
 
@@ -14,40 +13,13 @@ const db = new pg.Client(DB)
 let server
 let log = ''
 
-// ─── the pretend old server ───
-const OLD = { id: randomUUID(), email: 'old@example.com', password: 'old-password', created_at: '2026-10-01T00:00:00Z' }
-const LATE = { id: randomUUID(), email: 'late@example.com', password: 'late-password', created_at: '2027-01-01T00:00:00Z' }
+// ─── what the owner has ───
+const OWNER = { id: '', email: 'owner@example.com', password: 'owner-password' }
 const cat = randomUUID(), list = randomUUID(), section = randomUUID()
-const stamp = '2026-11-01T00:00:00.123456+00:00'
-const old = {
-  settings: [{ user_id: OLD.id, theme: 'dark', advanced: false, zip: '00000', vehicles: { truck: { mpg: 9 } }, seeded: true, updated_at: stamp }],
-  app_owners: [{ user_id: OLD.id }],
-  categories: [{ id: cat, user_id: OLD.id, name: 'Truck', icon: null, position: 1, builtin_key: 'truck', deleted_at: null, updated_at: stamp }],
-  lists: [{ id: list, user_id: OLD.id, category_id: cat, name: 'Camp', kind: 'gear', system: null, position: 1, builtin_key: null, deleted_at: null, updated_at: stamp }],
-  sections: [{ id: section, user_id: OLD.id, list_id: list, name: 'Kitchen', note: null, position: 1, builtin_key: null, deleted_at: null, updated_at: stamp }],
-  items: Array.from({ length: 450 }, (_, i) => ({
-    id: randomUUID(), user_id: OLD.id, section_id: section, name: `Item ${i} “ü”`, qty: 2, price: 3.49, link: null, photo: i < 60 ? `data:image/jpeg;base64,${'A'.repeat(100_000)}` : null,
-    notes: null, weight_oz: 1.25, checked: i % 2 === 0, scale: null, condition: null, attachments: ['a', 'b "c"'], ammo_used: null, tag_ids: [], position: i, builtin_key: null, deleted_at: null, updated_at: stamp,
-  })),
-  tags: [], trips: [{ id: randomUUID(), user_id: OLD.id, name: 'July', trip_date: '2026-07-04', config: { nights: 2 }, created_at: stamp, updated_at: stamp }], shopping_items: [], rules: [],
-}
-let lie = false // when true, the old server claims to have more rows than it hands out
-const fake = createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x')
-  const send = (status, body, headers = {}) => res.writeHead(status, { 'content-type': 'application/json', ...headers }).end(JSON.stringify(body))
-  if (url.pathname === '/auth/v1/token') {
-    let body = ''
-    for await (const c of req) body += c
-    const { email, password } = JSON.parse(body)
-    const who = [OLD, LATE].find((u) => u.email === email && u.password === password)
-    return who ? send(200, { access_token: `token-${who.id}`, user: { id: who.id, created_at: who.created_at } }) : send(400, { error: 'nope' })
-  }
-  if (req.headers.authorization !== `Bearer token-${OLD.id}`) return send(401, {})
-  const rows = old[url.pathname.split('/').pop()]
-  const from = Number(url.searchParams.get('offset'))
-  const page = rows.slice(from, from + Number(url.searchParams.get('limit')))
-  send(200, page, { 'content-range': `${from}-${from + page.length}/${rows.length + (lie ? 1 : 0)}` })
-})
+const items = Array.from({ length: 450 }, (_, i) => ({
+  id: randomUUID(), section_id: section, name: `Item ${i} “ü”`, qty: 2, price: 3.49, photo: i < 60 ? `data:image/jpeg;base64,${'A'.repeat(100_000)}` : null,
+  weight_oz: 1.25, checked: i % 2 === 0, attachments: ['a', 'b "c"'], tag_ids: [], position: i,
+}))
 
 // ─── a browser, more or less ───
 class Person {
@@ -91,7 +63,7 @@ const forgetTries = () => db.query(`delete from ${SCHEMA}.hits; delete from ${SC
 
 async function start() {
   server = spawn('node', ['dist-server/server.mjs'], {
-    env: { ...process.env, DATABASE_URL: DB, DATABASE_URL_UNPOOLED: '', DB_SCHEMA: SCHEMA, PORT, SUPABASE_URL: 'http://localhost:8798', SUPABASE_ANON_KEY: 'anon', ANTHROPIC_API_KEY: '', SETUP_CODE: '', AUTH_SECRET: '', APP_URL: '' },
+    env: { ...process.env, DATABASE_URL: DB, DATABASE_URL_UNPOOLED: '', DB_SCHEMA: SCHEMA, PORT, ANTHROPIC_API_KEY: '', SETUP_CODE: '', AUTH_SECRET: '', APP_URL: '' },
   })
   const out = (d) => { log += d }
   server.stdout.on('data', out)
@@ -107,14 +79,12 @@ const stop = () => new Promise((r) => (server.once('exit', r), server.kill()))
 before(async () => {
   await db.connect()
   await db.query(`drop schema if exists ${SCHEMA} cascade`)
-  await new Promise((r) => fake.listen(8798, r))
   await start()
 })
 after(async () => {
   await stop()
   await db.query(`drop schema if exists ${SCHEMA} cascade`)
   await db.end()
-  fake.close()
 })
 
 let owner, guest
@@ -129,19 +99,26 @@ test('nobody gets in without an account', async () => {
   assert.equal((await p.call('POST', '/api/setup', { code: 'guess', email: 'x@example.com', password: 'password1' })).status, 403)
 })
 
-test('the old account moves over whole, with the same password', async () => {
+test('the setup code makes the owner, and everything saved comes back the same', async () => {
+  const code = /setup code: (\S+)/.exec(log)[1]
   const p = new Person()
-  assert.equal((await p.call('POST', '/api/move', { email: OLD.email, password: 'wrong' })).status, 401)
-  assert.equal((await p.call('POST', '/api/move', { email: LATE.email, password: LATE.password })).status, 403, 'made after it became invite only')
-  lie = true
-  assert.equal((await p.call('POST', '/api/move', { email: OLD.email, password: OLD.password })).status, 502)
-  assert.equal((await db.query(`select 1 from ${SCHEMA}."user"`)).rowCount, 0, 'a half move leaves nothing behind')
-  lie = false
-  const { moved } = await p.ok('POST', '/api/move', { email: OLD.email.toUpperCase(), password: OLD.password })
-  assert.equal(moved.items, 450)
+  await p.ok('POST', '/api/setup', { code, email: OWNER.email.toUpperCase(), password: OWNER.password })
   assert.match(p.lastSet, /HttpOnly/i)
   assert.match(p.lastSet, /SameSite=Lax/i)
-  assert.deepEqual(await p.ok('GET', '/api/me'), { id: OLD.id, email: OLD.email })
+  const me = await p.ok('GET', '/api/me')
+  assert.equal(me.email, OWNER.email)
+  OWNER.id = me.id
+
+  await p.ok('POST', '/api/data', {
+    settings: { theme: 'dark', zip: '00000', vehicles: { truck: { mpg: 9 } } },
+    upserts: {
+      categories: [{ id: cat, name: 'Truck', position: 1, builtin_key: 'truck' }],
+      lists: [{ id: list, category_id: cat, name: 'Camp', kind: 'gear', position: 1 }],
+      sections: [{ id: section, list_id: list, name: 'Kitchen', position: 1 }],
+      trips: [{ id: randomUUID(), name: 'July', trip_date: '2026-07-04', config: { nights: 2 } }],
+    },
+  })
+  for (let i = 0; i < items.length; i += 30) await p.ok('POST', '/api/data', { upserts: { items: items.slice(i, i + 30) } })
 
   const all = await p.everything()
   assert.ok(all.pages > 1, 'photos are sent in pages')
@@ -150,7 +127,7 @@ test('the old account moves over whole, with the same password', async () => {
   assert.deepEqual(all.settings.vehicles, { truck: { mpg: 9 } })
   const byId = new Map(all.items.map((i) => [i.id, i]))
   assert.equal(byId.size, 450)
-  for (const was of old.items) {
+  for (const was of items) {
     const is = byId.get(was.id)
     for (const k of ['name', 'photo', 'qty', 'checked', 'position', 'section_id']) assert.equal(is[k], was[k], k)
     assert.deepEqual(is.attachments, was.attachments)
@@ -158,15 +135,14 @@ test('the old account moves over whole, with the same password', async () => {
     assert.equal(Number(is.weight_oz), was.weight_oz)
   }
   assert.equal(all.tables.trips[0].trip_date, '2026-07-04')
-  assert.equal((await new Person().call('POST', '/api/move', { email: OLD.email, password: OLD.password })).status, 401, 'only once')
-  owner = await signIn(OLD.email, OLD.password)
+  owner = await signIn(OWNER.email, OWNER.password)
   assert.equal(owner.result.status, 200)
 })
 
 test('an invite works once, and the new person starts with their own things', async () => {
   const { token } = await owner.ok('POST', '/api/people', {})
   guest = new Person()
-  assert.equal((await guest.call('POST', '/api/join', { token, email: OLD.email, password: 'password1' })).status, 409)
+  assert.equal((await guest.call('POST', '/api/join', { token, email: OWNER.email, password: 'password1' })).status, 409)
   assert.equal((await guest.call('POST', '/api/join', { token, email: 'guest@example.com', password: 'short' })).status, 400)
   await guest.ok('POST', '/api/join', { token, email: 'Guest@example.com', password: 'password1' })
   assert.equal((await new Person().call('POST', '/api/join', { token, email: 'other@example.com', password: 'password1' })).status, 403)
@@ -181,17 +157,17 @@ test('an invite works once, and the new person starts with their own things', as
 
 test('a guest can’t touch the owner’s things or do the owner’s jobs', async () => {
   const mine = randomUUID()
-  await guest.ok('POST', '/api/data', { upserts: { categories: [{ id: mine, name: 'Mine', user_id: OLD.id }] }, deletes: {} })
-  assert.equal((await db.query(`select user_id from ${SCHEMA}.categories where id = $1`, [mine])).rows[0].user_id === OLD.id, false, 'the id sent along is ignored')
+  await guest.ok('POST', '/api/data', { upserts: { categories: [{ id: mine, name: 'Mine', user_id: OWNER.id }] }, deletes: {} })
+  assert.equal((await db.query(`select user_id from ${SCHEMA}.categories where id = $1`, [mine])).rows[0].user_id === OWNER.id, false, 'the id sent along is ignored')
   assert.equal((await guest.call('POST', '/api/data', { upserts: { categories: [{ id: cat, name: 'Taken' }] } })).status, 409)
   assert.equal((await guest.call('POST', '/api/data', { upserts: { lists: [{ id: randomUUID(), name: 'x', category_id: cat }] } })).status, 400)
   await guest.ok('POST', '/api/data', { upserts: {}, deletes: { categories: [cat] } })
   assert.equal((await owner.everything()).tables.categories[0].name, 'Truck')
   assert.equal((await guest.call('GET', '/api/people')).status, 403)
   assert.equal((await guest.call('POST', '/api/people', {})).status, 403)
-  assert.equal((await guest.call('DELETE', `/api/people?id=${OLD.id}`)).status, 403)
+  assert.equal((await guest.call('DELETE', `/api/people?id=${OWNER.id}`)).status, 403)
   assert.equal((await guest.call('POST', '/api/estimate', { kind: 'fuel' })).status, 403)
-  assert.equal((await guest.call('POST', '/api/data', { settings: { zip: '11111', seeded: false, user_id: OLD.id } })).status, 200)
+  assert.equal((await guest.call('POST', '/api/data', { settings: { zip: '11111', seeded: false, user_id: OWNER.id } })).status, 200)
   assert.equal((await owner.everything()).settings.zip, '00000')
 })
 
@@ -229,7 +205,7 @@ test('changing and resetting a password signs other devices out', async () => {
 test('guessing passwords is slowed down', async () => {
   await forgetTries()
   let last
-  for (let i = 0; i < 10; i++) last = (await signIn(OLD.email, 'guess')).result.status
+  for (let i = 0; i < 10; i++) last = (await signIn(OWNER.email, 'guess')).result.status
   assert.equal(last, 429)
   await forgetTries()
 })
@@ -244,8 +220,8 @@ test('signing out, deleting, and being removed', async () => {
   await guest.ok('POST', '/api/auth/sign-out', {})
   assert.equal((await guest.call('GET', '/api/data')).status, 401)
   const { people } = await owner.ok('GET', '/api/people')
-  assert.deepEqual(people.map((p) => p.email), [OLD.email, 'guest@example.com'])
-  assert.equal((await owner.call('DELETE', `/api/people?id=${OLD.id}`)).status, 400)
+  assert.deepEqual(people.map((p) => p.email), [OWNER.email, 'guest@example.com'])
+  assert.equal((await owner.call('DELETE', `/api/people?id=${OWNER.id}`)).status, 400)
   await owner.ok('DELETE', `/api/people?id=${people[1].id}`)
   assert.equal((await db.query(`select 1 from ${SCHEMA}.tags where user_id = $1`, [people[1].id])).rowCount, 0)
   await owner.ok('DELETE', '/api/me')
