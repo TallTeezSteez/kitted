@@ -1,6 +1,15 @@
 # Kitted
 
-Free gear checklists, a trip calculator and a camp menu for truck, camping and hunting trips. Open source, no subscription.
+Kitted helps you plan gear, packing and meals for camping, hunting and road trips.
+
+- Keep separate checklists for different kits.
+- Check off items as you pack for a trip.
+- Estimate fuel needs for the route.
+- Plan meals and snacks for the trip.
+
+![Kitted with sample data](docs/showcase/1.jpg)
+
+## Get started
 
 - **Use it:** https://kitted-xi.vercel.app
 - **Windows app:** [Kitted-Setup.exe](https://github.com/TallTeezSteez/kitted/releases/latest/download/Kitted-Setup.exe). If Windows says "Windows protected your PC", click **More info**, then **Run anyway**. After that it updates itself.
